@@ -136,6 +136,7 @@ a{ color:var(--teal); text-underline-offset:3px; }
 .day.sel .dot{ background:#FFFFFF; }
 .day.sel.off{ background:var(--wash); color:var(--ink); border-color:var(--line-strong); }
 .day.blank{ pointer-events:none; }
+.day.soon .dot, .cal-legend i.ring{ background:transparent; box-shadow:inset 0 0 0 1.5px #8FC3C8; }
 .cal-legend{ display:flex; flex-wrap:wrap; gap:6px 16px; margin-top:12px; font-size:12.5px; color:var(--muted); }
 .cal-legend span{ display:inline-flex; align-items:center; gap:6px; }
 .cal-legend i{ width:6px; height:6px; border-radius:50%; background:var(--teal); display:inline-block; }
@@ -330,6 +331,7 @@ a.btn{ text-decoration:none; }
             <li><span>Adulto extra, por cada uno</span><strong>$7.000</strong></li>
           </ul>
           <p class="hours">Lunes a viernes de 11:00 a 13:00 y de 16:30 a 19:30 · sábados y domingos cerrado · hora de Buenos Aires</p>
+          <p class="hours">Las reservas se abren con hasta 7 días de anticipación.</p>
           <p class="tz-note" id="tzNote" hidden></p>
         </section>
 
@@ -351,7 +353,7 @@ a.btn{ text-decoration:none; }
               <p class="loading-sub" id="loadingSub">Por favor, esperá unos segundos.</p>
             </div>
           </div>
-          <div class="cal-legend"><span><i></i>Con horarios libres</span><span><b>12</b>Cerrado o completo</span><span>Deslizá para cambiar de mes</span></div>
+          <div class="cal-legend"><span><i></i>Con horarios libres</span><span><b>12</b>Cerrado o completo</span><span><i class="ring"></i>Se habilita 7 días antes</span><span>Deslizá para cambiar de mes</span></div>
         </section>
       </div>
 
@@ -533,7 +535,8 @@ a.btn{ text-decoration:none; }
   var TZ = 'America/Argentina/Buenos_Aires';
   // Solo para dibujar el calendario. Las reglas reales (horarios, eventos, cupos) las aplica el servidor.
   var ABIERTO = { 0: false, 1: true, 2: true, 3: true, 4: true, 5: true, 6: false };
-  var HORIZONTE = 75;
+  var HORIZONTE = 75;      // hasta dónde se VE el calendario
+  var DIAS_RESERVA = 7;    // hasta dónde se puede RESERVAR (hoy + 7). El servidor manda: si responde 'limite', se usa ese.
   var PRECIO = { base: 20000, ninoExtra: 13000, adultoExtra: 7000 };
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
@@ -752,12 +755,14 @@ a.btn{ text-decoration:none; }
     if (ymd < t) return 'past';
     if (!ABIERTO[dow(ymd)]) return 'closed';
     if (ymd > addDays(t, HORIZONTE)) return 'beyond';
+    if (ymd > limiteReserva()) return 'soon';
     if (!S.disp) return 'loading';
     var sl = slotsOf(ymd);
     if (!sl.length) return 'none';
     for (var i = 0; i < sl.length; i++) if (sl[i].e === 'L') return 'open';
     return 'full';
   }
+  function limiteReserva() { return (S.disp && S.disp.limite) || addDays(today(), DIAS_RESERVA); }
   function pickFirstDay() {
     var d = today();
     for (var i = 0; i <= HORIZONTE; i++) { if (dayStatus(d) === 'open') { S.selDay = d; S.month = d.slice(0, 7); return; } d = addDays(d, 1); }
@@ -801,7 +806,7 @@ a.btn{ text-decoration:none; }
   function shiftYM(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); }
   function canPrev() { return S.month > today().slice(0, 7); }
   function canNext() { return S.month < addDays(today(), HORIZONTE).slice(0, 7); }
-  var STATUS_LABEL = { open: 'con horarios libres', full: 'completo', closed: 'cerrado', past: 'ya pasó', beyond: 'todavía no se puede reservar', none: 'sin horarios', loading: 'cargando' };
+  var STATUS_LABEL = { open: 'con horarios libres', full: 'completo', closed: 'cerrado', past: 'ya pasó', beyond: 'todavía no se puede reservar', soon: 'se habilita ' + DIAS_RESERVA + ' días antes', none: 'sin horarios', loading: 'cargando' };
   function renderCalendar() {
     var ym = S.month, y = +ym.slice(0, 4), m = +ym.slice(5, 7);
     $('#calTitle').textContent = cap1(MONTHS[m - 1]) + ' ' + y;
@@ -811,7 +816,7 @@ a.btn{ text-decoration:none; }
     for (var i = 0; i < lead; i++) html += '<span class="day blank" aria-hidden="true"></span>';
     for (var d = 1; d <= dim; d++) {
       var ymd = ym + '-' + pad(d), st = dayStatus(ymd), open = st === 'open', clickable = open || st === 'full';
-      var cls = 'day' + (open ? '' : ' off') + (st === 'full' ? ' full' : '') + (st === 'loading' ? ' loading' : '') + (ymd === t ? ' today' : '') + (ymd === S.selDay ? ' sel' : '');
+      var cls = 'day' + (open ? '' : ' off') + (st === 'full' ? ' full' : '') + (st === 'loading' ? ' loading' : '') + (st === 'soon' ? ' soon' : '') + (ymd === t ? ' today' : '') + (ymd === S.selDay ? ' sel' : '');
       html += '<button type="button" class="' + cls + '" data-ymd="' + ymd + '"' + (clickable ? '' : ' disabled') +
         ' aria-pressed="' + (ymd === S.selDay) + '" aria-label="' + esc(longDate(ymd) + ', ' + STATUS_LABEL[st]) + '">' +
         '<span class="n">' + d + '</span><span class="dot' + (open ? '' : ' ghost') + '" aria-hidden="true"></span></button>';
@@ -1034,6 +1039,10 @@ a.btn{ text-decoration:none; }
           var c = (r && r.campos) || {};
           setErr('#eName', '#fName', c.nombre); setErr('#ePhone', '#fPhone', c.telefono); setErr('#eEmail', '#fEmail', c.email);
           setFormMsg(Object.keys(c).length ? 'Revisá los datos marcados.' : 'No pudimos procesar la reserva. Revisá los datos y probá de nuevo.', 'bad');
+        } else if (code === 'lejos') {
+          S.selStart = null; S.pedido = null;
+          setFormMsg((r && r.detalle) || 'Por ahora se puede reservar con hasta ' + DIAS_RESERVA + ' días de anticipación. Elegí una fecha más cercana. 🍃', 'bad');
+          loadDisp(true);
         } else if (code === 'limite') {
           setFormMsg('Ya hay varias reservas con este mail o teléfono para ese día. Si necesitás más lugares, escribinos y lo resolvemos.', 'bad');
         } else if (code === 'ocupado') {
