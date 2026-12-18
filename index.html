@@ -115,6 +115,9 @@ a{ color:var(--teal); text-underline-offset:3px; }
 .tarifas .base span{ color:var(--ink); font-weight:600; }
 .tarifas .base strong{ font-size:22px; letter-spacing:-0.015em; color:var(--orange); }
 .hours{ font-size:13.5px; color:var(--muted); }
+.aviso{ font-size:14px; background:var(--tile-peach); border-radius:var(--r-sm); padding:12px 14px; color:var(--text); }
+.aviso strong{ display:block; color:var(--ink); font-weight:700; margin-bottom:2px; }
+.aviso a{ color:var(--teal); font-weight:600; }
 .tz-note{ font-size:13.5px; background:var(--tile-sun); border-radius:var(--r-sm); padding:9px 12px; }
 
 /* ---------- Calendario ---------- */
@@ -330,8 +333,9 @@ a.btn{ text-decoration:none; }
             <li><span>Niño extra, por cada uno</span><strong>$13.000</strong></li>
             <li><span>Adulto extra, por cada uno</span><strong>$7.000</strong></li>
           </ul>
-          <p class="hours">Lunes a viernes de 11:00 a 13:00 y de 16:30 a 19:30 · sábados y domingos cerrado · hora de Buenos Aires</p>
+          <p class="hours">Horario de verano: lunes a viernes de 16:30 a 19:30 · sábados, domingos y feriados cerrado · hora de Buenos Aires</p>
           <p class="hours">Las reservas se abren con hasta 7 días de anticipación.</p>
+          <div class="aviso" id="aviso"><strong>Reservá antes de venir 🍃</strong>Las tardes de juego son solo con reserva previa. Podés reservar acá, <span id="avisoWa">por WhatsApp</span> o pasando por el salón. Para asegurar tu lugar se abona una seña del 50%, en efectivo o por transferencia.</div>
           <p class="tz-note" id="tzNote" hidden></p>
         </section>
 
@@ -472,8 +476,8 @@ a.btn{ text-decoration:none; }
               <p class="hint" id="blockHint">Para uso propio. Se aplica al día que estás viendo.</p>
             </div>
             <div class="form-grid">
-              <div class="field"><label for="bFrom">Desde</label><input type="time" id="bFrom" value="11:00" step="900"></div>
-              <div class="field"><label for="bTo">Hasta</label><input type="time" id="bTo" value="13:00" step="900"></div>
+              <div class="field"><label for="bFrom">Desde</label><input type="time" id="bFrom" value="16:30" step="900"></div>
+              <div class="field"><label for="bTo">Hasta</label><input type="time" id="bTo" value="19:30" step="900"></div>
               <div class="field full"><label for="bPlaces">Ocupa</label><select id="bPlaces"></select></div>
               <div class="field full"><label for="bReason">Motivo</label><input type="text" id="bReason" placeholder="Por ejemplo: limpieza profunda"></div>
             </div>
@@ -538,6 +542,8 @@ a.btn{ text-decoration:none; }
   var HORIZONTE = 75;      // hasta dónde se VE el calendario
   var DIAS_RESERVA = 7;    // hasta dónde se puede RESERVAR (hoy + 7). El servidor manda: si responde 'limite', se usa ese.
   var PRECIO = { base: 20000, ninoExtra: 13000, adultoExtra: 7000 };
+  var SENA = 0.5;           // seña: 50% del total
+  var WHATSAPP = '';        // número con código de país, sin + ni espacios (ej. 5491155550000). Vacío = sin link.
 
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var MONTHS = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
@@ -754,6 +760,7 @@ a.btn{ text-decoration:none; }
     var t = today();
     if (ymd < t) return 'past';
     if (!ABIERTO[dow(ymd)]) return 'closed';
+    if (S.disp && S.disp.feriados && S.disp.feriados.indexOf(ymd) >= 0) return 'holiday';
     if (ymd > addDays(t, HORIZONTE)) return 'beyond';
     if (ymd > limiteReserva()) return 'soon';
     if (!S.disp) return 'loading';
@@ -806,7 +813,7 @@ a.btn{ text-decoration:none; }
   function shiftYM(ym, n) { var y = +ym.slice(0, 4), m = +ym.slice(5, 7) - 1 + n; y += Math.floor(m / 12); m = ((m % 12) + 12) % 12; return y + '-' + pad(m + 1); }
   function canPrev() { return S.month > today().slice(0, 7); }
   function canNext() { return S.month < addDays(today(), HORIZONTE).slice(0, 7); }
-  var STATUS_LABEL = { open: 'con horarios libres', full: 'completo', closed: 'cerrado', past: 'ya pasó', beyond: 'todavía no se puede reservar', soon: 'se habilita ' + DIAS_RESERVA + ' días antes', none: 'sin horarios', loading: 'cargando' };
+  var STATUS_LABEL = { open: 'con horarios libres', full: 'completo', closed: 'cerrado', holiday: 'feriado, cerrado', past: 'ya pasó', beyond: 'todavía no se puede reservar', soon: 'se habilita ' + DIAS_RESERVA + ' días antes', none: 'sin horarios', loading: 'cargando' };
   function renderCalendar() {
     var ym = S.month, y = +ym.slice(0, 4), m = +ym.slice(5, 7);
     $('#calTitle').textContent = cap1(MONTHS[m - 1]) + ' ' + y;
@@ -1059,6 +1066,8 @@ a.btn{ text-decoration:none; }
   });
 
   /* ======================== CONFIRMACIÓN ======================== */
+  function waLink(txt) { return 'https://wa.me/' + WHATSAPP + (txt ? '?text=' + encodeURIComponent(txt) : ''); }
+  if (WHATSAPP) $('#avisoWa').innerHTML = '<a href="' + waLink('Hola! Quiero reservar una tarde de juego.') + '" target="_blank" rel="noopener">por WhatsApp</a>';
   function showDone() {
     $('#clientPick').hidden = true; $('#clientLabel').hidden = true;
     var d = $('#clientDone'), t = S.last;
@@ -1079,6 +1088,7 @@ a.btn{ text-decoration:none; }
       (t.calendario === 'ok'
         ? '<div class="sync ok"><h3>Te mandamos la invitación a ' + esc(t.email) + '</h3><p>Aceptala para tener el turno en tu calendario.</p></div>'
         : '<div class="sync pending"><h3>Tu turno está confirmado</h3><p>La invitación por mail puede demorar un rato en llegar.</p></div>') +
+      '<div class="aviso"><strong>Seña: ' + $$(Math.round(p.total * SENA)) + '</strong>Para asegurar tu lugar, aboná el 50% en efectivo en el salón o por transferencia' + (WHATSAPP ? ': <a href="' + waLink('Hola! Reservé una tarde de juego para el ' + longDateLower(t.fecha) + ' a las ' + t.hora + '. ¿Me pasan los datos para la seña?') + '" target="_blank" rel="noopener">escribinos por WhatsApp</a> y te pasamos los datos.' : '. Escribinos y te pasamos los datos.') + '</div>' +
       '<button class="btn primary" type="button" id="newBooking">Hacer otra reserva</button></div>';
     d.hidden = false;
     window.scrollTo(0, 0);
