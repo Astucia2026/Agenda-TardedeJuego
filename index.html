@@ -179,6 +179,8 @@ legend{ padding:0; margin-bottom:8px; }
 .steppers{ display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:10px; }
 @media (max-width:400px){ .steppers{ grid-template-columns:minmax(0,1fr); } }
 .stepper{ display:flex; align-items:center; gap:8px; border:var(--bw) solid var(--line); border-radius:var(--r-sm); padding:6px 6px 6px 14px; background:var(--card); }
+.edad{ font-size:14px; color:var(--text); background:var(--tile-sun); border-radius:var(--r-sm); padding:10px 14px; margin:12px 0; }
+.edad strong{ color:var(--ink); }
 .stepper .st-label{ flex:1; font-weight:600; color:var(--ink); }
 .stepper output{ min-width:26px; text-align:center; font-weight:700; font-size:19px; color:var(--ink); font-variant-numeric:tabular-nums; }
 .st-btn{ width:40px; min-height:40px; padding:0; font-size:20px; border-radius:10px; color:var(--teal); }
@@ -328,6 +330,7 @@ a.btn{ text-decoration:none; }
             </div>
           </div>
           <p class="lede">1 hora de juego + 1 infusión para el adulto (café, té o mate) + bebida y snack para el niño.</p>
+          <p class="edad"><strong>Para niños de 3 a 8 años.</strong> Si vienen más chicos o más grandes, consultanos antes de reservar 🍃</p>
           <ul class="tarifas">
             <li class="base"><span>Turno · 1 niño + 1 adulto</span><strong>$20.000</strong></li>
             <li><span>Niño extra, por cada uno</span><strong>$13.000</strong></li>
@@ -413,6 +416,7 @@ a.btn{ text-decoration:none; }
               </div>
             </fieldset>
             <p class="rule-note">El turno es para <strong>1 niño + 1 adulto</strong>. En la misma reserva, cada adulto extra suma $7.000 y cada niño extra suma $13.000.</p>
+            <p class="rule-note">La propuesta es para niños de <strong>3 a 8 años</strong>. Si alguno es más chico o más grande, consultanos antes de reservar.</p>
             <div class="total" id="totalBox" aria-live="polite"></div>
             <p class="form-msg" id="formMsg" role="status" aria-live="polite"></p>
             <button class="btn primary big" id="confirmBtn" type="submit">Confirmar reserva</button>
